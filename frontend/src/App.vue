@@ -28,20 +28,13 @@ function showToast(msg) {
   setTimeout(() => { toast.value = '' }, 2800)
 }
 
-function parseGuests(raw) {
-  if (raw === '' || raw === null || raw === undefined) return null
-  const n = Math.floor(Number(raw))
-  if (!Number.isFinite(n) || n < 1) return null
-  return n
-}
-
 async function submitRsvp() {
   if (!form.name.trim()) {
     showToast('请填写姓名')
     return
   }
-  const guests = parseGuests(form.guests)
-  if (guests == null) {
+  const guests = Math.floor(Number(form.guests))
+  if (!Number.isFinite(guests) || guests < 1) {
     showToast('请填写出席人数')
     return
   }
@@ -241,11 +234,11 @@ onMounted(() => {
               <p class="rsvp-label">敬请回复</p>
               <form class="rsvp-form" @submit.prevent="submitRsvp">
                 <label>
-                  姓名（必填）
-                  <input v-model="form.name" type="text" placeholder="您的姓名" autocomplete="name" required />
+                  姓名
+                  <input v-model="form.name" type="text" placeholder="请填写您的姓名" autocomplete="name" required />
                 </label>
                 <label>
-                  出席人数（必填）
+                  出席人数
                   <input
                     v-model="form.guests"
                     type="number"
