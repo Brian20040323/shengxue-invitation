@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RSVP 管理 · 升学宴</title>
+  <title>后台管理系统 · 升学宴</title>
   <style>
     :root { --gold: #d4af37; --red: #5c0a0f; --paper: #fff8ef; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -35,7 +35,8 @@
   </style>
 </head>
 <body>
-  <h1>升学宴 RSVP 管理</h1>
+  <h1>后台管理系统</h1>
+  <p class="hint" id="share-line" style="margin:0 0 1rem;opacity:0.9;word-break:break-all"></p>
   <div class="toolbar">
     <input id="token" type="password" placeholder="管理口令" autocomplete="current-password" style="max-width:14rem" />
     <button type="button" onclick="load()">刷新</button>
@@ -120,6 +121,9 @@
     }
     const q = new URLSearchParams(location.search)
     if (q.get('token')) document.getElementById('token').value = q.get('token')
+    const t = token() || 'peng2026'
+    document.getElementById('share-line').textContent =
+      `${location.origin}/admin?token=${t} 后台管理系统`
     load()
   </script>
 </body>
