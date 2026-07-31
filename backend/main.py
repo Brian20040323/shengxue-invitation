@@ -16,6 +16,10 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from github_persist import enabled as gh_enabled
+from github_persist import load_rsvps as gh_load
+from github_persist import save_rsvps as gh_save
+
 DB_PATH = Path(__file__).resolve().parent / "rsvp.db"
 FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 ADMIN_TOKEN = os.environ.get("INVITE_ADMIN_TOKEN", "peng2026")
@@ -111,6 +115,65 @@ def row_public(r: sqlite3.Row) -> dict:
     }
 
 
+def dump_rsvps() -> list[dict]:
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT id, name, guests, created_at FROM rsvps ORDER BY id ASC"
+        ).fetchall()
+    return [row_public(r) for r in rows]
+
+
+def restore_from_github() -> None:
+    """Free Render disk is ephemeral — pull durable copy from GitHub when configured."""
+    if not gh_enabled():
+        return
+    try:
+        items, _sha = gh_load()
+    except Exception as exc:  # noqa: BLE001 — startup must not crash
+        print(f"[rsvp] github load skipped: {exc}")
+        return
+    with get_db() as conn:
+        conn.execute("DELETE FROM rsvps")
+        max_id = 0
+        for item in items:
+            iid = int(item["id"])
+            max_id = max(max_id, iid)
+            conn.execute(
+                """
+                INSERT INTO rsvps (id, name, phone, guests, message, attending, created_at)
+                VALUES (?, ?, '', ?, '', 1, ?)
+                """,
+                (
+                    iid,
+                    str(item["name"]),
+                    int(item.get("guests") or 1),
+                    str(item.get("created_at") or now_cn()),
+                ),
+            )
+        seq = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'"
+        ).fetchone()
+        if seq:
+            conn.execute("DELETE FROM sqlite_sequence WHERE name='rsvps'")
+            if max_id:
+                conn.execute(
+                    "INSERT INTO sqlite_sequence(name, seq) VALUES('rsvps', ?)",
+                    (max_id,),
+                )
+    print(f"[rsvp] restored {len(items)} rows from GitHub")
+
+
+def sync_to_github() -> None:
+    if not gh_enabled():
+        return
+    items = dump_rsvps()
+    try:
+        _cur, sha = gh_load()
+        gh_save(items, sha)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[rsvp] github sync failed: {exc}")
+
+
 def public_base(request: Request) -> str:
     """优先使用反代/隧道传入的外网主机，保证分享卡片图用绝对地址。"""
     proto = request.headers.get("x-forwarded-proto") or request.url.scheme
@@ -170,11 +233,16 @@ def render_index_html(request: Request) -> str:
 @app.on_event("startup")
 def startup():
     init_db()
+    restore_from_github()
 
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "frontend": FRONTEND_DIST.exists()}
+    return {
+        "status": "ok",
+        "frontend": FRONTEND_DIST.exists(),
+        "persist": "github" if gh_enabled() else "ephemeral",
+    }
 
 
 @app.post("/api/rsvp")
@@ -188,7 +256,9 @@ def create_rsvp(body: RsvpCreate):
             """,
             (body.name.strip(), guests, now_cn()),
         )
-        return {"ok": True, "id": cur.lastrowid}
+        new_id = cur.lastrowid
+    sync_to_github()
+    return {"ok": True, "id": new_id}
 
 
 @app.post("/api/rsvp/admin")
@@ -203,7 +273,9 @@ def admin_create_rsvp(body: RsvpAdminCreate):
             """,
             (body.name.strip(), guests, now_cn()),
         )
-        return {"ok": True, "id": cur.lastrowid}
+        new_id = cur.lastrowid
+    sync_to_github()
+    return {"ok": True, "id": new_id}
 
 
 @app.delete("/api/rsvp/{rsvp_id}")
@@ -213,6 +285,7 @@ def delete_rsvp(rsvp_id: int, token: str = Query(default="")):
         cur = conn.execute("DELETE FROM rsvps WHERE id = ?", (rsvp_id,))
         if cur.rowcount == 0:
             raise HTTPException(status_code=404, detail="not found")
+    sync_to_github()
     return {"ok": True}
 
 
