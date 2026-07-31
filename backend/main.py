@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import re
 import sqlite3
+import threading
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -174,6 +175,13 @@ def sync_to_github() -> None:
         print(f"[rsvp] github sync failed: {exc}")
 
 
+def sync_to_github_bg() -> None:
+    """Don't block RSVP response on GitHub API (helps concurrent guests)."""
+    if not gh_enabled():
+        return
+    threading.Thread(target=sync_to_github, daemon=True).start()
+
+
 def public_base(request: Request) -> str:
     """优先使用反代/隧道传入的外网主机，保证分享卡片图用绝对地址。"""
     proto = request.headers.get("x-forwarded-proto") or request.url.scheme
@@ -257,7 +265,7 @@ def create_rsvp(body: RsvpCreate):
             (body.name.strip(), guests, now_cn()),
         )
         new_id = cur.lastrowid
-    sync_to_github()
+    sync_to_github_bg()
     return {"ok": True, "id": new_id}
 
 
@@ -274,7 +282,7 @@ def admin_create_rsvp(body: RsvpAdminCreate):
             (body.name.strip(), guests, now_cn()),
         )
         new_id = cur.lastrowid
-    sync_to_github()
+    sync_to_github_bg()
     return {"ok": True, "id": new_id}
 
 
@@ -285,7 +293,7 @@ def delete_rsvp(rsvp_id: int, token: str = Query(default="")):
         cur = conn.execute("DELETE FROM rsvps WHERE id = ?", (rsvp_id,))
         if cur.rowcount == 0:
             raise HTTPException(status_code=404, detail="not found")
-    sync_to_github()
+    sync_to_github_bg()
     return {"ok": True}
 
 
