@@ -23,11 +23,13 @@ TZ_CN = timezone(timedelta(hours=8))
 
 OG_TITLE = "升学宴邀请函"
 OG_DESC = "彭豪桢 · 2026北舞校考专业全国第一 · 八月九日 · 东直门蜂巢剧场 · 诚邀莅临"
-# 路径用英文（不乱码）；中文说明写在链接后面的分享文案里
-INVITE_PATH = "/invite"
-ADMIN_PATH = "/admin"
+# 中文路径嵌入链接（IRI）；HTTP 层会百分号编码，服务端 unquote 后仍可打开
+INVITE_PATH = "/升学宴邀请函"
+ADMIN_PATH = "/后台管理系统"
 INVITE_LABEL = "升学宴邀请函"
 ADMIN_LABEL = "后台管理系统"
+INVITE_ALIASES = ("/", "/invite", "/升学宴邀请函")
+ADMIN_ALIASES = ("/admin", "/admin.html", "/后台管理", "/后台管理系统")
 
 app = FastAPI(title="升学宴 RSVP API", version="1.2.0")
 app.add_middleware(GZipMiddleware, minimum_size=500)
@@ -46,7 +48,7 @@ class CacheStaticMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         if path.startswith(("/assets/", "/images/")):
             response.headers["Cache-Control"] = "public, max-age=604800, immutable"
-        elif path in ("/", "/invite", "/admin", "/admin.html") or path.endswith(".html"):
+        elif path in INVITE_ALIASES + ADMIN_ALIASES or path.endswith(".html"):
             response.headers["Cache-Control"] = "no-cache"
         return response
 
@@ -247,11 +249,14 @@ if FRONTEND_DIST.is_dir():
 
     @app.get("/")
     @app.get("/invite")
+    @app.get("/升学宴邀请函")
     def index(request: Request):
         return HTMLResponse(render_index_html(request))
 
     @app.get("/admin")
     @app.get("/admin.html")
+    @app.get("/后台管理")
+    @app.get("/后台管理系统")
     def admin_page():
         path = FRONTEND_DIST / "admin.html"
         if not path.exists():
@@ -269,7 +274,6 @@ if FRONTEND_DIST.is_dir():
         from urllib.parse import unquote
 
         decoded = unquote(full_path).rstrip("/")
-        # 旧中文路径兼容跳转到英文路径
         if decoded in ("升学宴邀请函", "invite"):
             return HTMLResponse(render_index_html(request))
         if decoded in ("后台管理", "后台管理系统", "admin"):
