@@ -11,3 +11,7 @@ backend/rsvp.db
 docs
 scripts
 分享链接.md
+# 未使用大图，减小镜像与带宽压力
+frontend/public/images/clean-*.png
+frontend/public/images/poster-*.png
+frontend/public/images/dance-collage.png
