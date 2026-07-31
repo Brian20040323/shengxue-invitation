@@ -23,7 +23,9 @@ TZ_CN = timezone(timedelta(hours=8))
 
 OG_TITLE = "升学宴邀请函 · 彭豪桢"
 OG_DESC = "2026北舞校考专业全国第一 · 八月九日 · 东直门蜂巢剧场 · 诚邀莅临"
-INVITE_PATH = "/升学宴邀请函"
+# 分享用纯英文路径，避免微信/短信里中文 URL 变成 %E5%88%86... 乱码
+INVITE_PATH = "/invite"
+ADMIN_PATH = "/admin"
 
 app = FastAPI(title="升学宴 RSVP API", version="1.2.0")
 app.add_middleware(GZipMiddleware, minimum_size=500)
@@ -42,7 +44,7 @@ class CacheStaticMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         if path.startswith(("/assets/", "/images/")):
             response.headers["Cache-Control"] = "public, max-age=604800, immutable"
-        elif path in ("/", "/admin.html") or path.endswith(".html"):
+        elif path in ("/", "/invite", "/admin", "/admin.html") or path.endswith(".html"):
             response.headers["Cache-Control"] = "no-cache"
         return response
 
@@ -242,10 +244,11 @@ if FRONTEND_DIST.is_dir():
         app.mount("/images", StaticFiles(directory=images_dir), name="images")
 
     @app.get("/")
-    @app.get("/升学宴邀请函")
+    @app.get("/invite")
     def index(request: Request):
         return HTMLResponse(render_index_html(request))
 
+    @app.get("/admin")
     @app.get("/admin.html")
     def admin_page():
         path = FRONTEND_DIST / "admin.html"
@@ -261,11 +264,16 @@ if FRONTEND_DIST.is_dir():
     def spa_fallback(full_path: str, request: Request):
         if full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="not found")
-        # 兼容 URL 编码后的「升学宴邀请函」
         from urllib.parse import unquote
 
-        if unquote(full_path) in ("升学宴邀请函", "升学宴邀请函/"):
+        decoded = unquote(full_path).rstrip("/")
+        # 旧中文路径兼容跳转到英文路径
+        if decoded in ("升学宴邀请函", "invite"):
             return HTMLResponse(render_index_html(request))
+        if decoded in ("后台管理", "后台管理系统", "admin"):
+            path = FRONTEND_DIST / "admin.html"
+            if path.exists():
+                return FileResponse(path)
         candidate = FRONTEND_DIST / full_path
         if candidate.is_file():
             return FileResponse(candidate)
