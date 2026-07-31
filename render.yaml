@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: shengxue-invitation
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: INVITE_ADMIN_TOKEN
+        value: peng2026
+      - key: PORT
+        value: "8787"

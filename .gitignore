@@ -1,0 +1,11 @@
+frontend/node_modules/
+frontend/dist/
+backend/__pycache__/
+backend/*.db
+backend/rsvp.db
+backend/_clear.py
+**/__pycache__/
+*.pyc
+.DS_Store
+.vite/
+*.log
