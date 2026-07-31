@@ -11,3 +11,8 @@ services:
         value: peng2026
       - key: PORT
         value: "8787"
+      - key: GITHUB_REPO
+        value: Brian20040323/shengxue-invitation
+      # 在 Render Dashboard → Environment 填入有 repo 权限的 GITHUB_TOKEN（勿提交到仓库）
+      - key: GITHUB_TOKEN
+        sync: false
