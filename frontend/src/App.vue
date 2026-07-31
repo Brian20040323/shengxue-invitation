@@ -55,9 +55,9 @@ async function submitRsvp() {
 }
 
 async function shareHint() {
-  const url = `${window.location.origin}/升学宴邀请函`
+  const url = `${window.location.origin}/invite`
   const title = '升学宴邀请函 · 彭豪桢'
-  const text = `升学宴邀请函\n彭豪桢 · 2026北舞校考专业全国第一\n八月九日 · 东直门蜂巢剧场\n诚邀莅临\n${url}`
+  const text = `【升学宴邀请函】彭豪桢\n2026北舞校考专业全国第一\n八月九日 · 东直门蜂巢剧场\n诚邀莅临\n${url}`
   try {
     if (navigator.share) {
       await navigator.share({ title, text, url })
