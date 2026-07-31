@@ -21,11 +21,13 @@ FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 ADMIN_TOKEN = os.environ.get("INVITE_ADMIN_TOKEN", "peng2026")
 TZ_CN = timezone(timedelta(hours=8))
 
-OG_TITLE = "升学宴邀请函 · 彭豪桢"
-OG_DESC = "2026北舞校考专业全国第一 · 八月九日 · 东直门蜂巢剧场 · 诚邀莅临"
-# 分享用纯英文路径，避免微信/短信里中文 URL 变成 %E5%88%86... 乱码
+OG_TITLE = "升学宴邀请函"
+OG_DESC = "彭豪桢 · 2026北舞校考专业全国第一 · 八月九日 · 东直门蜂巢剧场 · 诚邀莅临"
+# 路径用英文（不乱码）；中文说明写在链接后面的分享文案里
 INVITE_PATH = "/invite"
 ADMIN_PATH = "/admin"
+INVITE_LABEL = "升学宴邀请函"
+ADMIN_LABEL = "后台管理系统"
 
 app = FastAPI(title="升学宴 RSVP API", version="1.2.0")
 app.add_middleware(GZipMiddleware, minimum_size=500)
