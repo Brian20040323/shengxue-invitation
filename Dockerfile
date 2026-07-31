@@ -16,4 +16,4 @@ ENV INVITE_ADMIN_TOKEN=peng2026
 ENV PORT=8787
 EXPOSE 8787
 WORKDIR /app/backend
-CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8787} --workers 1"]
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8787} --workers 1 --timeout-keep-alive 75 --limit-concurrency 50"]
