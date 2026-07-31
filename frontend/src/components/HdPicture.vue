@@ -4,20 +4,25 @@ defineProps({
   alt: { type: String, default: '' },
   imgClass: { type: String, default: '' },
   loading: { type: String, default: 'lazy' },
+  fetchpriority: { type: String, default: 'auto' },
 })
 </script>
 
 <template>
   <picture>
-    <source :srcset="src.webpSrcset || src.webp" type="image/webp" />
+    <source :srcset="src.webp" type="image/webp" />
     <img
-      :src="src.png"
-      :srcset="src.pngSrcset"
+      :src="src.webp || src.png"
       :alt="alt"
       :class="imgClass"
       :loading="loading"
+      :fetchpriority="fetchpriority"
       decoding="async"
-      @error="(e) => { if (src.fallback) e.target.src = src.fallback }"
+      @error="(e) => {
+        if (e.target.dataset.fb) return
+        e.target.dataset.fb = '1'
+        e.target.src = src.png || src.fallback || e.target.src
+      }"
     />
   </picture>
 </template>
