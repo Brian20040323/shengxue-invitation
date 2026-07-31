@@ -20,7 +20,7 @@ const sideCover = themes[DEFAULT_THEME].side.cover
 
 const form = reactive({
   name: '',
-  guests: 1,
+  guests: '',
 })
 
 function showToast(msg) {
@@ -28,9 +28,21 @@ function showToast(msg) {
   setTimeout(() => { toast.value = '' }, 2800)
 }
 
+function parseGuests(raw) {
+  if (raw === '' || raw === null || raw === undefined) return null
+  const n = Math.floor(Number(raw))
+  if (!Number.isFinite(n) || n < 1) return null
+  return n
+}
+
 async function submitRsvp() {
   if (!form.name.trim()) {
     showToast('请填写姓名')
+    return
+  }
+  const guests = parseGuests(form.guests)
+  if (guests == null) {
+    showToast('请填写出席人数')
     return
   }
   submitting.value = true
@@ -40,13 +52,13 @@ async function submitRsvp() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         name: form.name.trim(),
-        guests: Math.max(1, Math.floor(Number(form.guests) || 1)),
+        guests,
       }),
     })
     if (!res.ok) throw new Error('fail')
     showToast('已敬悉，恭候光临')
     form.name = ''
-    form.guests = 1
+    form.guests = ''
   } catch {
     showToast('提交失败，请稍后再试')
   } finally {
@@ -229,18 +241,19 @@ onMounted(() => {
               <p class="rsvp-label">敬请回复</p>
               <form class="rsvp-form" @submit.prevent="submitRsvp">
                 <label>
-                  姓名
-                  <input v-model="form.name" type="text" placeholder="您的姓名" autocomplete="name" />
+                  姓名（必填）
+                  <input v-model="form.name" type="text" placeholder="您的姓名" autocomplete="name" required />
                 </label>
                 <label>
-                  人数
+                  出席人数（必填）
                   <input
-                    v-model.number="form.guests"
+                    v-model="form.guests"
                     type="number"
                     min="1"
                     step="1"
                     inputmode="numeric"
-                    placeholder="几位"
+                    placeholder="请填写几位"
+                    required
                   />
                 </label>
                 <button class="btn-submit" type="submit" :disabled="submitting">
