@@ -81,6 +81,15 @@ async function shareHint() {
 onMounted(() => {
   document.title = '升学宴邀请函'
   applyTheme(DEFAULT_THEME)
+  // 有人正在看邀请函时顺带保活，降低下一位冷启动概率
+  const ping = () => {
+    if (document.visibilityState !== 'visible') return
+    fetch('/api/health', { cache: 'no-store' }).catch(() => {})
+  }
+  ping()
+  const timer = setInterval(ping, 3 * 60 * 1000)
+  document.addEventListener('visibilitychange', ping)
+  window.addEventListener('beforeunload', () => clearInterval(timer))
 })
 </script>
 
@@ -93,6 +102,8 @@ onMounted(() => {
       :pagination="{ clickable: true }"
       :mousewheel="true"
       :speed="520"
+      :preload-images="false"
+      :watch-slides-progress="true"
       @slide-change="(s) => (activeIndex = s.activeIndex)"
     >
       <!-- 封面 · 剧场节目单 -->
@@ -113,7 +124,12 @@ onMounted(() => {
               </p>
             </header>
             <div class="cover-photo-wrap">
-              <HdPicture :src="photos.hero" :alt="`${inv.studentName} 民族舞`" loading="eager" />
+              <HdPicture
+                :src="photos.hero"
+                :alt="`${inv.studentName} 民族舞`"
+                loading="eager"
+                fetchpriority="high"
+              />
               <p class="cover-photo-caption">{{ inv.event.shortDate }} · {{ inv.event.timeLabel }}</p>
             </div>
           </div>
@@ -154,6 +170,7 @@ onMounted(() => {
               </p>
             </div>
             <HdPicture
+              v-if="activeIndex >= 2"
               :src="photos.feature"
               :alt="`${inv.studentName} 舞台`"
               img-class="achievement-photo"
@@ -194,12 +211,14 @@ onMounted(() => {
             <h2 class="lead lead--light">舞影流光</h2>
             <div class="rule rule--light" />
             <div class="gallery-grid">
-              <HdPicture
-                v-for="(src, i) in photos.gallery"
-                :key="i"
-                :src="src"
-                :alt="`${inv.studentName} 舞姿`"
-              />
+              <template v-if="activeIndex >= 3">
+                <HdPicture
+                  v-for="(src, i) in photos.gallery"
+                  :key="i"
+                  :src="src"
+                  :alt="`${inv.studentName} 舞姿`"
+                />
+              </template>
             </div>
           </div>
         </section>
