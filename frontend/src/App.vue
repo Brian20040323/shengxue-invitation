@@ -55,13 +55,13 @@ async function submitRsvp() {
 }
 
 async function shareHint() {
-  // 英文路径不乱码；中文说明紧跟链接后面，一眼能看懂用途
-  const link = `${window.location.origin}/invite 升学宴邀请函`
+  // 中文嵌在路径里；微信可能显示百分号编码，但点开有效
+  const link = `${window.location.origin}/升学宴邀请函`
   const title = '升学宴邀请函'
   const text = `${link}\n彭豪桢 · 2026北舞校考专业全国第一\n八月九日 · 东直门蜂巢剧场\n诚邀莅临`
   try {
     if (navigator.share) {
-      await navigator.share({ title, text, url: `${window.location.origin}/invite` })
+      await navigator.share({ title, text, url: link })
       return
     }
   } catch { /* user cancelled or unsupported */ }
